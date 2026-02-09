@@ -1,0 +1,55 @@
+services:
+  java:
+    container_name: java
+    build: .
+    ports:
+      - ${SPRING_APP_PORT}:8080
+    env_file: .env    
+    networks:
+      - dwcsLan
+      - dwcs
+    depends_on:
+      postgres:
+        condition: service_healthy # Espera a que o servizo mysql estea lanzado e funcione correctamente
+  postgres:
+    container_name: postgres
+    image: postgres:16-alpine 
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD:  ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}"]
+      interval: 5s # Intervalo de tempo entre comprobacións
+      timeout: 3s # Tempo máximo de espera para que responda o comando de saúde
+      retries: 5
+    networks:
+      - dwcsLan
+    ports:                                    
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+  pgadmin:
+    container_name: pgadmin
+    image: dpage/pgadmin4:latest
+    ports:
+      - "8002:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+    depends_on:
+      - postgres
+    networks:
+      - dwcsLan
+      - dwcs
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+networks:
+  dwcsLan:
+    internal: true
+  dwcs:
+    driver: bridge
+volumes:
+  postgres_data:
+  pgadmin_data:

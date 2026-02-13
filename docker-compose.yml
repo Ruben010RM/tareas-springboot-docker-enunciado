@@ -6,50 +6,50 @@ services:
       - ${SPRING_APP_PORT}:8080
     env_file: .env    
     networks:
-      - dwcsLan
       - dwcs
+      - dwcsLan
     depends_on:
-      postgres:
-        condition: service_healthy # Espera a que o servizo mysql estea lanzado e funcione correctamente
-  postgres:
-    container_name: postgres
-    image: postgres:16-alpine 
+      mysql:
+        condition: service_healthy
+
+  mysql:
+    container_name: mysql
+    image: mysql:8.0
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD:  ${POSTGRES_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}"]
-      interval: 5s # Intervalo de tempo entre comprobacións
-      timeout: 3s # Tempo máximo de espera para que responda o comando de saúde
-      retries: 5
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${MYSQL_USER}", "-p${MYSQL_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - dwcsLan
-    ports:                                    
-      - "${POSTGRES_PORT}:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-  pgadmin:
-    container_name: pgadmin
-    image: dpage/pgadmin4:latest
     ports:
-      - "8002:80"
+      - "${MYSQL_PORT}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  adminer:
+    container_name: adminer
+    image: adminer:latest
+    ports:
+      - "8081:8080"
     environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      ADMINER_DEFAULT_SERVER: mysql
     depends_on:
-      - postgres
+      - mysql
     networks:
       - dwcsLan
       - dwcs
-    volumes:
-      - pgadmin_data:/var/lib/pgadmin
 
 networks:
   dwcsLan:
     internal: true
   dwcs:
     driver: bridge
+
 volumes:
-  postgres_data:
-  pgadmin_data:
+  mysql_data:

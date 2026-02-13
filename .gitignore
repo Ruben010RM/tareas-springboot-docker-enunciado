@@ -40,3 +40,7 @@ logs/
 
 # Base de datos H2 (ficheiros locais)
 data/
+
+# Variables de entorno (ignorar .env en raíz)
+.env
+
